@@ -1,0 +1,35 @@
+# environments and caches
+.venv*/
+__pycache__/
+*.pyc
+# data, models and results (downloads or produced by the scripts)
+dataset/
+models/
+results/
+outputs/
+*.parquet
+*.joblib
+*.npy
+*.npz
+*.bit
+*.bin
+*.xclbin
+*.xsa
+# toolchains and their scratch
+sif/
+vai62/
+.vaisw_home/
+code/finn_build/finn/
+code/finn_build/builds/
+code/finn_build/models/
+code/finn_build/overlays/
+code/finn_build/xsa/
+code/finn_build/tmp/
+code/finn_build/*.log
+code/pl_trees/vivado/
+code/pl_trees/hls/
+code/pl_trees/overlays/
+# secrets
+.env*
+*.key
+*.pem

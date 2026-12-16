@@ -1,0 +1,102 @@
+# One run = one (task, fs, model) cell, 10 folds inside. The grid is code/run_grid.sh.
+seed: 42
+task: 34            # 2 | 8 | 34
+fs: none            # none | relieff | lasso | mrmr | pca | ae  (+ lgbm_gain: literature reference)
+model: rf           # lr nb knn svm_linear svm_poly svm_rbf dt rf et xgb lgbm mlp dnn cnn  (+ xgb_hw, cnn_finn, mlp_finn, dnn_finn)
+save_model: false   # fold-0 pipeline + its test split, for the board benchmarks
+leaky: false        # true = SMOTE before the split (leakage experiment only; code/run_leaky.sh)
+grouped: false      # true = identical feature rows kept in one fold (duplicate-leak check; FLAG=grouped code/run_leaky.sh)
+drop_window: true    # drop Number, Tot sum, Tot size (extractor window length, a label proxy)
+resample: smote     # smote | none | class_weight (imbalance ablation)
+threshold_val_frac: 0.1  # binary TPR at FPR 1% / 0.1%: thresholds from this share of the training fold; 0 = off
+
+data:
+  raw_dir: dataset/raw/CICIoT2023        # the official UNB MERGED_CSV/Merged*.csv files (2024 release)
+  path: dataset/processed/ciciot2023.parquet   # main benchmark; full-window sample: dataset/processed/ciciot2023.parquet
+  window: null                          # keep rows with Number == 10 (benign + non-flood attacks); null = all rows
+  min_label_rows: 1000                # with window: drop labels with fewer such rows in the full download
+  n_rows: 300000                      # natural class mix, as in the literature
+  min_per_class: 1000                 # floor so rare labels survive 10-fold CV (or all their rows, if fewer)
+
+cv:
+  folds: 10
+  repeats: 1         # run_grid.sh sets 3 for FS = none
+
+smote:
+  k_neighbors: 5
+  max_per_class: 20000   # minority classes raised to min(majority, this); full balance = ~1.4M rows at 34 classes
+
+# stratified subsample of the SMOTE-balanced training fold for O(n^2) models; the test fold is always complete
+subsample:
+  svm_poly: 30000
+  svm_rbf: 30000
+  knn: 30000
+
+fs_k: 20            # features kept (ReliefF/LASSO/mRMR) or components (PCA/AE), of 36 (39 with drop_window: false)
+
+fs_params:
+  relieff: {n_neighbors: 10, n_fit: 5000, n_jobs: 2}
+  mrmr: {n_fit: 20000}
+  lasso: {C: 0.1, max_iter: 2000, n_fit: 20000}
+  ae: {hidden: 64, epochs: 30, lr: 1.0e-3, batch_size: 512}
+  # Almahaqeri 2026 (Sci. Rep.): LightGBM gain importance, keep the top half of the available features (keep_frac,
+  # not fs_k: 18 of 36, 19 of 39)
+  lgbm_gain: {n_fit: 50000, n_estimators: 200, n_jobs: 2, keep_frac: 0.5}
+
+# training recipe of the six nets, merged into each net below: override per net
+# (model_params.mlp.epochs=..), not here
+nn_train: &nn_train
+  epochs: 100           # max; cosine LR to 0 over these
+  lr: 1.0e-3
+  weight_decay: 1.0e-4  # AdamW
+  batch_size: 512
+  patience: 10          # early stop on the val cross-entropy, best weights restored
+  val_frac: 0.1         # stratified, real training-fold rows held out before SMOTE
+  seed: ${seed}
+
+model_params:
+  lr: {max_iter: 1000}
+  nb: {}
+  knn: {n_neighbors: 5, n_jobs: 2}
+  svm_linear: {C: 1.0, max_iter: 5000}
+  svm_poly: {kernel: poly, degree: 3, C: 1.0, cache_size: 2000, max_iter: 1000000}  # cap: libsvm default never stops
+  svm_rbf: {kernel: rbf, C: 1.0, cache_size: 2000, max_iter: 1000000}
+  dt: {random_state: "${seed}"}
+  rf: {n_estimators: 100, n_jobs: 2, random_state: "${seed}"}
+  et: {n_estimators: 100, n_jobs: 2, random_state: "${seed}"}
+  # board-sized forests: fully grown rf/et reach 0.7-11.5 GB (> the KV260's 3.4 GB RAM); cap leaves per tree
+  rf_small: {n_estimators: 100, max_leaf_nodes: 4096, n_jobs: 2, random_state: "${seed}"}
+  et_small: {n_estimators: 100, max_leaf_nodes: 4096, n_jobs: 2, random_state: "${seed}"}
+  xgb: {n_estimators: 300, tree_method: hist, n_jobs: 2, random_state: "${seed}"}
+  lgbm: {n_estimators: 300, min_child_weight: 1.0, n_jobs: 2, verbose: -1, random_state: "${seed}"}  # default 1e-3 diverged at 34 classes (train loss 0.68 -> 22)
+  # FPGA-sized XGBoost for Conifer (hls4ml BDT backend) on the KV260 PL
+  xgb_hw: {n_estimators: 100, max_depth: 4, tree_method: hist, n_jobs: 2, random_state: "${seed}"}
+  # PL-sized twins for the KV260 tree engines: CPU settings with only the size capped,
+  # largest power of two whose worst case fits 250k on-chip node words; forest caps depend on K (leaves hold K probs)
+  # rf_pl / et_pl max_leaf_nodes depends on the task, set per run (code/run_pl_cv.sh): task 2: 1024, 8: 1024, 34: 256 (8 / 34: 8-bit leaf probs on the PL)
+  rf_pl: {n_estimators: 100, max_leaf_nodes: "???", n_jobs: 2, random_state: "${seed}"}
+  et_pl: {n_estimators: 100, max_leaf_nodes: "???", n_jobs: 2, random_state: "${seed}"}
+  lgbm_pl: {n_estimators: 300, num_leaves: 8, min_child_weight: 1.0, n_jobs: 2, verbose: -1, random_state: "${seed}"}  # task 34 only
+  xgb_pl: {n_estimators: 300, max_depth: 3, tree_method: hist, n_jobs: 2, random_state: "${seed}"}  # task 34 only
+  mlp: {<<: *nn_train, kind: mlp, hidden: [128], dropout: 0.0}
+  dnn: {<<: *nn_train, kind: dnn, hidden: [256, 128, 64], dropout: 0.2}
+  cnn: {<<: *nn_train, kind: cnn, channels: [32, 64], kernel: 3}
+  # same nets, Brevitas QAT for FINN (.venv-finn, see run_grid.sh): W4A4 hidden, 8-bit first / last layer weights,
+  # QAT starts from the trained float twin (libs/nets.py)
+  cnn_finn: {<<: *nn_train, kind: cnn_finn, channels: [32, 64], kernel: 3, input_bits: 8, weight_bits: 4, act_bits: 4,
+             edge_weight_bits: 8}
+  mlp_finn: {<<: *nn_train, kind: mlp_finn, hidden: [128], dropout: 0.0, input_bits: 8, weight_bits: 4, act_bits: 4,
+             edge_weight_bits: 8}
+  dnn_finn: {<<: *nn_train, kind: dnn_finn, hidden: [256, 128, 64], dropout: 0.2, input_bits: 8, weight_bits: 4,
+             act_bits: 4, edge_weight_bits: 8}
+
+explain:
+  metric: macro_f1
+  n_background: 100
+  n_explain: 500
+
+hydra:
+  run:
+    dir: results/cv/task${task}/${fs}__${model}
+  job:
+    chdir: false
