@@ -13,6 +13,7 @@ for f in 0 1 2; do EVASION_TAG=_val_f$f EVASION_FAST=1 EVASION_VAL=0.01 $PY code
 $PY code/adv_train.py 8 0,1,2          # adversarial training, 8 classes
 $PY code/evasion_budget.py 2           # allowed change in bytes / ms / TTL (Table 6)
 $PY code/merge_ev.py
+$PY code/evasion_above10.py            # detection on the attack flows above 10 packets (Section 5.5)
 $PY code/explain.py                    # TreeSHAP of LightGBM -> results/shap
 for t in 2 8 34; do for s in 42 43 44; do
   CUDA_VISIBLE_DEVICES= $PY code/shap_float_dnn.py $t $s

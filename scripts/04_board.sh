@@ -8,5 +8,6 @@ export PYTHONPATH=code PYTHONHASHSEED=0 N_FEATURES=36
 PY=.venv/bin/python
 code/board/bench_session.sh            # A53 Python + C, DPU, NPU, FINN, PL trees, each with power
 code/board/w10_session.sh              # 10-packet rows of the five binary cells (Table 11)
+code/board/bench_threads.sh            # DPU and NPU with 1 and 4 threads (Section 5.3)
 # feature-extraction cost on the A53 (Section 5.3): PCAP2CSV=... PCAP_DIR=... code/board/fx/fx_board.sh
 # FINN resources: python3 code/finn_build/collect_resources.py <build dir> > results/board/pl_resources/finn.csv
