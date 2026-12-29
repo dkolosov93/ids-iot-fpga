@@ -16,7 +16,7 @@ o=$(cat $W/lasso__dnn_finn250_w10/overlay)
 $SSH "mkdir -p /lib/firmware/xilinx/$o" && tar cf - -C models/finn_overlays/$o $o.bit.bin $o.dtbo shell.json | $SSH "tar xf - -C /lib/firmware/xilinx/$o"
 ov $o; run code/board/bench.sh finn $W/lasso__dnn_finn250_w10; run code/board/power.sh finn $W/lasso__dnn_finn250_w10; clean
 ov ""; $SSH "rm -rf /lib/firmware/xilinx/$o"
-ov dpu_b4096; run code/board/bench.sh dpu $W/ae__cnn_w10; run code/board/power.sh dpu $W/ae__cnn_w10; clean
+ov dpu_b4096; run code/board/bench.sh dpu $W/none__dnn_w10; run code/board/power.sh dpu $W/none__dnn_w10; clean
 ov zu_npu_ip_1104; run code/board/bench.sh npu $W/none__dnn_w10; run code/board/power.sh npu $W/none__dnn_w10; clean
 $SSH "mkdir -p /lib/firmware/xilinx/pltrees_multi" && tar cf - -C models/pl_trees/overlays/pltrees_multi pltrees_multi.bit.bin pltrees_multi.dtbo shell.json | $SSH "tar xf - -C /lib/firmware/xilinx/pltrees_multi"
 ov pltrees_multi; run code/board/bench.sh pltree $W/none__lgbm_w10; run code/board/power.sh pltree $W/none__lgbm_w10; clean

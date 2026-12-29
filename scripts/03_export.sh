@@ -12,8 +12,8 @@ $PY code/export_pl_trees.py            # integer tree images for the PL tree eng
 for t in 2 8 34; do for f in none relieff lasso mrmr pca ae; do for m in cnn_finn mlp_finn dnn_finn; do
   .venv-finn/bin/python code/export_finn.py task=$t fs=$f model=$m   # -> models/finn/ (QONNX for code/finn_build)
 done; done; done
-for c in models/board/task*/*__cnn; do code/sif.sh dpu python code/deploy_dpu.py "$c"; done
 for c in models/board/task*/*__cnn models/board/task*/*__mlp models/board/task*/*__dnn; do
+  code/sif.sh dpu python code/deploy_dpu.py "$c"
   code/sif.sh npu python3 code/deploy_npu.py "$c"; done
 # Next, on the build PC (Vivado / Vitis 2025.2): code/finn_build/README.md (FINN overlays) and
 # code/pl_trees/ (build_hls.tcl, build_bit.tcl, mk_overlay.sh) for the PL tree engine.

@@ -36,5 +36,5 @@ EOF
   done
   $SSH "rm -rf $R; xmutil unloadapp >/dev/null 2>&1"
 }
-run dpu dpu_b4096 dpu/cnn.xmodel task2/ae__cnn task8/none__cnn task34/none__cnn
-run npu zu_npu_ip_1104 npu/snapshot task2/none__mlp task2/none__dnn task{8,34}/none__{mlp,dnn,cnn}
+run dpu dpu_b4096 dpu/cnn.xmodel task2/ae__cnn task2/none__{mlp,dnn} task{8,34}/none__{mlp,dnn,cnn}
+run npu zu_npu_ip_1104 npu/snapshot task2/ae__cnn task2/none__{mlp,dnn} task{8,34}/none__{mlp,dnn,cnn}
