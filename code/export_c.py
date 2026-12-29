@@ -45,7 +45,7 @@ NODE = np.dtype([("val", "<f8"), ("feat", "<i4"), ("left", "<i4"), ("right", "<i
 
 FORESTS = {"rf", "et", "rf_small", "et_small", "dt", "rf_pl", "et_pl"}
 KINDS = {"lr": 3, "svm_linear": 3, "nb": 4, "svm_poly": 5, "svm_rbf": 5, "knn": 6, "mlp": 7, "dnn": 7}
-C_MODELS = {"lgbm", "xgb", "xgb_hw", "lgbm_pl", "xgb_pl", "cnn"} | FORESTS | set(KINDS)
+C_MODELS = {"lgbm", "xgb", "lgbm_pl", "xgb_pl", "cnn"} | FORESTS | set(KINDS)
 MAX_BIN = 1.5e9  # model.bin is read whole into the board's 3.4 GB RAM
 
 

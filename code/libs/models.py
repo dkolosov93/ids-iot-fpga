@@ -84,7 +84,7 @@ MODELS = {
     "svm_linear": LinearSVC, "svm_poly": SVC, "svm_rbf": SVC,
     "dt": DecisionTreeClassifier, "rf": RandomForestClassifier, "et": ExtraTreesClassifier,
     "rf_small": RandomForestClassifier, "et_small": ExtraTreesClassifier,
-    "xgb": XGBClassifier, "xgb_hw": XGBClassifier, "lgbm": LGBMClassifier,
+    "xgb": XGBClassifier, "lgbm": LGBMClassifier,
     "rf_pl": RandomForestClassifier, "et_pl": ExtraTreesClassifier, "xgb_pl": XGBClassifier, "lgbm_pl": LGBMClassifier,
     "mlp": TorchClassifier, "dnn": TorchClassifier, "cnn": TorchClassifier, "cnn_finn": TorchClassifier,
     "mlp_finn": TorchClassifier, "dnn_finn": TorchClassifier,

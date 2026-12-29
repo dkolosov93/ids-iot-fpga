@@ -21,7 +21,7 @@ PY=${PY:-.venv/bin/python}
 OUT=${OUT:-results/cv}; LIT=${LIT:-1}; REPEATS=${REPEATS:-3}
 cells() {
   if [ "$LIT" = 1 ]; then
-    for t in 2 8 34; do for m in xgb xgb_hw; do echo "$t lgbm_gain $m"; done; done  # Almahaqeri 2026 + FPGA variant
+    for t in 2 8 34; do echo "$t lgbm_gain xgb"; done  # Almahaqeri 2026
   fi
   for t in 2 8 34; do for f in $FS; do for m in $MODELS; do echo "$t $f $m"; done; done; done
 }
