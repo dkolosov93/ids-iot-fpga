@@ -8,7 +8,7 @@ export PYTHONPATH=code PYTHONHASHSEED=0 N_FEATURES=36
 PY=.venv/bin/python
 P=${P:-8}
 code/run_grid.sh $P
-LIT=0 MODELS="cnn_finn mlp_finn dnn_finn" PY=.venv-finn/bin/python code/run_grid.sh $P
+MODELS="cnn_finn mlp_finn dnn_finn" PY=.venv-finn/bin/python code/run_grid.sh $P
 code/run_pl_cv.sh $P
 code/run_leaky.sh 3 $P                 # SMOTE before the split -> results/cv_leaky
 FLAG=grouped code/run_leaky.sh 3 $P    # identical rows in one fold -> results/cv_grouped

@@ -30,7 +30,7 @@ import numpy as np
 from export_c import NODE, lgbm_trees, preprocess, xgb_trees
 
 log = logging.getLogger(__name__)
-FORESTS = {"rf", "et", "rf_small", "et_small", "dt", "rf_pl", "et_pl"}
+FORESTS = {"rf", "et", "dt", "rf_pl", "et_pl"}
 SCORE_W, SCORE_I = 24, 10               # boosting leaves: the engine's 24-bit field; 18 bits flipped 0.5 % of task8 lgbm rows
 WORD = 64                               # engine memory word (one node; forest leaves take ceil(K * bits / 64))
 # the cells of the plan: the 7 that fit unchanged + the PL-sized twins (best FS, as exported by export_board.py)

@@ -79,7 +79,7 @@ def export_cell(row: pd.Series, cv_root: Path, out_root: Path) -> None:
 
 def main(cv_root: Path = Path("results/cv"), out_root: Path = Path("models/board"), only: list | None = None,
          all_fs: bool = False) -> None:
-    """only: export just these models (python code/export_board.py rf_small et_small)."""
+    """only: export just these models (python code/export_board.py rf_pl et_pl)."""
     logging.basicConfig(level=logging.INFO)
     df = pd.read_csv(cv_root / "summary.csv")
     df = df[~df.model.str.endswith("_finn")]  # 4-bit FINN cells are exported by export_finn.py (Brevitas, .venv-finn)

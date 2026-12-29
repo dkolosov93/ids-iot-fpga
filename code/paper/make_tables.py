@@ -22,20 +22,18 @@ FIGS.mkdir(parents=True, exist_ok=True)
 TASKS = ["2", "8", "34"]
 FS = ["none", "relieff", "lasso", "mrmr", "pca", "ae"]
 FS_MAIN = ["none", "lasso", "ae"]  # main-text rows of Table "best model per FS"; all six in Table S1
-FS_TEX = {"none": "None", "relieff": "ReliefF", "lasso": "LASSO", "mrmr": "mRMR", "pca": "PCA", "ae": "AE",
-          "lgbm_gain": "Gain"}
+FS_TEX = {"none": "None", "relieff": "ReliefF", "lasso": "LASSO", "mrmr": "mRMR", "pca": "PCA", "ae": "AE"}
 MODELS = ["lr", "nb", "knn", "svm_linear", "svm_poly", "svm_rbf", "dt", "rf", "et", "xgb", "lgbm",
           "mlp", "dnn", "cnn", "mlp_finn", "dnn_finn", "cnn_finn"]
 MODELS_MAIN = [m for m in MODELS if m not in ("nb", "knn", "svm_linear", "svm_poly", "svm_rbf")]  # rest: Table S1
 MODEL_TEX = {"lr": "LR", "nb": "NB", "knn": "$k$-NN", "svm_linear": "SVM-lin", "svm_poly": "SVM-poly",
              "svm_rbf": "SVM-rbf", "dt": "DT", "rf": "RF", "et": "ET", "xgb": "XGBoost", "lgbm": "LightGBM",
              "mlp": "MLP", "dnn": "DNN", "cnn": "1-D CNN", "mlp_finn": "MLP-W4A4", "dnn_finn": "DNN-W4A4",
-             "cnn_finn": "CNN-W4A4", "rf_small": "RF-small", "et_small": "ET-small",
+             "cnn_finn": "CNN-W4A4",
              "rf_pl": "RF-PL", "et_pl": "ET-PL", "lgbm_pl": "LightGBM-PL", "xgb_pl": "XGBoost-PL"}
 # pre-declared comparison cell per task (speed / energy ratios between back-ends): the CV-best (macro-F1) FS of this
 # model, chosen on the CV folds, never on the board test split
 COMPARE_MODEL = "lgbm"
-DROP = {"rf_small", "et_small"}  # measured, but not in the paper (RF-PL / ET-PL replace them)
 RATE_F = (100, 3000)  # Table rate: target rates (rows/s) for Equation (1)
 DEV = ["arm", "arm_c", "dpu", "npu", "finn", "pltree"]
 # Table platform: what the back-end is (static); clock: FINN / PL trees from the board readback (board.csv clock_mhz)
@@ -97,7 +95,7 @@ def inject(name: str, body: str) -> None:
         return
     t = TEX.read_text()
     a, b = f"% <auto:{name}>\n", f"% </auto:{name}>"
-    if a not in t:  # table not in the paper (e.g., full grids moved to the supplementary)
+    if a not in t:  # no such table, nothing to fill
         return
     i, j = t.index(a) + len(a), t.index(b)
     TEX.write_text(t[:i] + body.rstrip("\n") + "\n" + t[j:])
@@ -195,8 +193,6 @@ def board_rows(board: list[dict], cv: list[dict]) -> list[dict]:
     f1 = {(r["task"], r["fs"], r["model"]): num(r["macro_f1"]) for r in cv if r["status"] == "done"}
     out = []
     for r in board:
-        if r["model"] in DROP:
-            continue
         r = dict(r)
         r["cv_f1"] = f1.get((r["task"], r["fs"], base_model(r["model"])))
         for k in ("accuracy", "macro_f1", "benign_recall", "majority", "lat_ms", "lat_p99_ms", "fps_stream", "fps_peak",

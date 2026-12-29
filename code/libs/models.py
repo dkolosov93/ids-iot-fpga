@@ -19,7 +19,6 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVC, LinearSVC
 from sklearn.tree import DecisionTreeClassifier
-from sklearn.utils.class_weight import compute_sample_weight
 from xgboost import XGBClassifier
 
 from .data import load_task
@@ -27,7 +26,7 @@ from .fs import build_fs
 from .nets import TorchClassifier, signed_expm1, signed_log1p
 from .utils import seed_everything
 
-RESAMPLE = ("smote", "none", "class_weight")  # imbalance ablation arms; smote = the main protocol
+RESAMPLE = ("smote", "none")  # smote = the main protocol; none = the leaky runs, which oversample beforehand
 
 
 class ExactKNN(KNeighborsClassifier):
@@ -54,13 +53,6 @@ class ExactKNN(KNeighborsClassifier):
         return self.classes_[self.predict_proba(X).argmax(1)]
 
 
-class BalancedXGB(XGBClassifier):
-    """XGBoost has no class_weight: 'balanced' sample weights instead (class_weight arm of the ablation)."""
-
-    def fit(self, X, y, **kw):
-        return super().fit(X, y, sample_weight=compute_sample_weight("balanced", y), **kw)
-
-
 class ValPipeline(Pipeline):
     """For the nets: the early-stopping validation rows are real training-fold rows held out before the pipeline
     sees the fold, so SMOTE never touches them (no synthetic rows, the fold's own class mix). The preceding steps are
@@ -83,7 +75,6 @@ MODELS = {
     "lr": LogisticRegression, "nb": GaussianNB, "knn": ExactKNN,
     "svm_linear": LinearSVC, "svm_poly": SVC, "svm_rbf": SVC,
     "dt": DecisionTreeClassifier, "rf": RandomForestClassifier, "et": ExtraTreesClassifier,
-    "rf_small": RandomForestClassifier, "et_small": ExtraTreesClassifier,
     "xgb": XGBClassifier, "lgbm": LGBMClassifier,
     "rf_pl": RandomForestClassifier, "et_pl": ExtraTreesClassifier, "xgb_pl": XGBClassifier, "lgbm_pl": LGBMClassifier,
     "mlp": TorchClassifier, "dnn": TorchClassifier, "cnn": TorchClassifier, "cnn_finn": TorchClassifier,
@@ -106,28 +97,21 @@ def subsample(X: np.ndarray, y: np.ndarray, n: int, seed: int) -> tuple[np.ndarr
     return X, y
 
 
-def build_clf(cfg: DictConfig, resample: str):
+def build_clf(cfg: DictConfig):
     params = OmegaConf.to_container(cfg.model_params[cfg.model], resolve=True)
     if cfg.model in TORCH_MODELS:
-        return MODELS[cfg.model]({**params, "class_weight": resample == "class_weight"})
-    cls = MODELS[cfg.model]
-    if resample != "class_weight":
-        return cls(**params)
-    if issubclass(cls, XGBClassifier):
-        return BalancedXGB(**params)
-    if "class_weight" not in cls().get_params():
-        raise ValueError(f"{cfg.model} has no class weights; resample=class_weight is not defined for it")
-    return cls(**params, class_weight="balanced")
+        return MODELS[cfg.model](params)
+    return MODELS[cfg.model](**params)
 
 
 def build_pipeline(cfg: DictConfig, resample: str | None = None) -> Pipeline:
     """Samplers (subsample, SMOTE) act only in fit, so they only ever see the training fold.
-    resample: smote | none | class_weight, default cfg.resample (leaky runs pass none: they oversample beforehand)."""
+    resample: smote | none, default cfg.resample (leaky runs pass none: they oversample beforehand)."""
     resample = resample or cfg.get("resample", "smote")
     if resample not in RESAMPLE:
         raise ValueError(f"resample must be one of {RESAMPLE}, got {resample}")
     fs_cfg = {**OmegaConf.to_container(cfg.fs_params, resolve=True).get(cfg.fs, {}), "k": cfg.fs_k, "seed": cfg.seed}
-    clf = build_clf(cfg, resample)
+    clf = build_clf(cfg)
     n_sub = cfg.get("subsample", {}).get(cfg.model)
     steps = [("subsample", FunctionSampler(func=subsample, kw_args={"n": n_sub, "seed": cfg.seed}, validate=False))
              ] if n_sub else []

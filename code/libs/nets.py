@@ -117,12 +117,11 @@ def train(net: nn.Module, X: np.ndarray, T: np.ndarray, loss_fn: nn.Module, cfg:
 
 
 def train_es(net: nn.Module, X: np.ndarray, y: np.ndarray, tr: np.ndarray, va: np.ndarray,
-             cfg: dict, weight: np.ndarray | None = None) -> tuple[nn.Module, int]:
+             cfg: dict) -> tuple[nn.Module, int]:
     """Classifier recipe: AdamW, cosine LR to 0 over cfg epochs, early stop on the val rows' cross-entropy
-    (patience), best weights restored. weight: per-class training-loss weights (the val loss stays unweighted).
+    (patience), best weights restored.
     Returns (net on CPU so pipelines pickle portably, best epoch, 1-based)."""
     net.to(DEVICE)
-    w_t = None if weight is None else torch.as_tensor(weight, dtype=torch.float32, device=DEVICE)
     X_t, y_t = torch.as_tensor(X, device=DEVICE), torch.as_tensor(y, device=DEVICE)
     tr_t, va_t = torch.as_tensor(tr, device=DEVICE), torch.as_tensor(va, device=DEVICE)
     opt = torch.optim.AdamW(net.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
@@ -136,7 +135,7 @@ def train_es(net: nn.Module, X: np.ndarray, y: np.ndarray, tr: np.ndarray, va: n
             if bn1d and len(idx) < 2:
                 continue
             opt.zero_grad()
-            F.cross_entropy(net(X_t[idx]), y_t[idx], weight=w_t).backward()
+            F.cross_entropy(net(X_t[idx]), y_t[idx]).backward()
             opt.step()
         sched.step()
         net.eval()
@@ -158,8 +157,6 @@ def infer(net: nn.Module, X: np.ndarray) -> np.ndarray:
 
 
 class TorchClassifier(ClassifierMixin, BaseEstimator):
-    """cfg["class_weight"] true: 'balanced' class weights on the training loss (imbalance ablation)."""
-
     def __init__(self, cfg: dict):
         self.cfg = cfg
 
@@ -175,14 +172,13 @@ class TorchClassifier(ClassifierMixin, BaseEstimator):
             Xv, yv = val()
             tr, va = np.arange(len(yi)), np.arange(len(yi), len(yi) + len(yv))
             X, yi = np.vstack([X, np.asarray(Xv, np.float32)]), np.concatenate([yi, np.searchsorted(self.classes_, yv)])
-        w = len(tr) / (K * np.bincount(yi[tr], minlength=K)) if c.get("class_weight") else None
-        net, ep = train_es(build_net(c, d, K, quant=False), X, yi, tr, va, c, weight=w)
+        net, ep = train_es(build_net(c, d, K, quant=False), X, yi, tr, va, c)
         self.best_epoch_ = {"best_epoch": ep}  # logged per fold by run_cv
         if c["kind"].endswith("_finn"):  # QAT starts from the trained float twin
             self.float_twin_ = net  # run_cv scores it on the test fold: quantisation cost = W4A4 vs this twin
             q = build_net(c, d, K)
             assert not q.load_state_dict(net.state_dict(), strict=False).unexpected_keys
-            net, ep_q = train_es(q, X, yi, tr, va, c, weight=w)
+            net, ep_q = train_es(q, X, yi, tr, va, c)
             self.best_epoch_ = {"best_epoch_float": ep, "best_epoch": ep_q}
         self.net_ = net
         return self

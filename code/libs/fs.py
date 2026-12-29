@@ -36,21 +36,13 @@ def _lasso(X: np.ndarray, y: np.ndarray, cfg: dict) -> np.ndarray:
     return np.argsort(-np.abs(lr.fit(X, y).coef_).sum(0))
 
 
-def _lgbm_gain(X: np.ndarray, y: np.ndarray, cfg: dict) -> np.ndarray:
-    from lightgbm import LGBMClassifier
-    m = LGBMClassifier(n_estimators=cfg["n_estimators"], n_jobs=cfg["n_jobs"], importance_type="gain",
-                       verbose=-1, random_state=cfg["seed"])
-    return np.argsort(-m.fit(X, y).feature_importances_)
-
-
 RANKERS: dict[str, Callable[[np.ndarray, np.ndarray, dict], np.ndarray]] = {
-    "relieff": _relieff, "mrmr": _mrmr, "lasso": _lasso, "lgbm_gain": _lgbm_gain,
+    "relieff": _relieff, "mrmr": _mrmr, "lasso": _lasso,
 }
 
 
 class RankSelector(SelectorMixin, BaseEstimator):
-    """Keeps the top-k features of a ranking fitted on at most n_fit stratified rows (keep_frac: that share of the
-    available features instead of k)."""
+    """Keeps the top-k features of a ranking fitted on at most n_fit stratified rows."""
 
     def __init__(self, cfg: dict):
         self.cfg = cfg
@@ -59,9 +51,7 @@ class RankSelector(SelectorMixin, BaseEstimator):
         n = self.cfg.get("n_fit")
         if n and len(X) > n:
             X, _, y, _ = train_test_split(X, y, train_size=n, stratify=y, random_state=self.cfg["seed"])
-        f = self.cfg.get("keep_frac")
-        k = max(1, int(f * X.shape[1])) if f else self.cfg["k"]
-        top = RANKERS[self.cfg["method"]](X, y, self.cfg)[:k]
+        top = RANKERS[self.cfg["method"]](X, y, self.cfg)[:self.cfg["k"]]
         self.mask_ = np.isin(np.arange(X.shape[1]), top)
         return self
 

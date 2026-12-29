@@ -15,7 +15,6 @@ declare -A LEAVES=([2]=1024 [8]=1024 [34]=256)  # rf_pl / et_pl max_leaf_nodes (
 cells() {
   for t in 2 8 34; do for f in $FS; do for m in rf_pl et_pl; do
     echo "$t $f $m model_params.$m.max_leaf_nodes=${LEAVES[$t]}"; done; done; done
-  echo "34 lgbm_gain xgb_pl _"
   for f in $FS; do for m in lgbm_pl xgb_pl; do echo "34 $f $m _"; done; done
 }
 # "_" = no extra override: xargs -L1 joins a line ending in a blank with the next one
